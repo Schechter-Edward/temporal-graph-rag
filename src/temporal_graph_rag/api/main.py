@@ -39,6 +39,7 @@ class QueryResponse(BaseModel):
     answer: str
     sources: list[SourceItem]
     temporal_context: dict
+    warnings: list[str] = []
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -77,4 +78,5 @@ def query(req: QueryRequest) -> QueryResponse:
             "time_end": res.temporal_context.time_end,
             "granularity": res.temporal_context.granularity,
         },
+        warnings=res.consistency_warnings,
     )

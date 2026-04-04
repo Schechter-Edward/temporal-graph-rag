@@ -7,6 +7,7 @@ import re
 import math
 
 from temporal_graph_rag.retrievers import BM25Retriever, InMemoryDenseRetriever, InMemoryGraphRetriever, Retriever
+from temporal_graph_rag.temporal.consistency import check_consistency
 from temporal_graph_rag.types import FusedRetrievalResult, QueryResponse, RetrievalResult, TemporalContext
 
 
@@ -53,10 +54,16 @@ class TemporalGraphRAG:
 
         results_lists = [retriever.retrieve(query, ctx) for retriever in self._retrievers]
         fused = self._temporal_rrf(results_lists, ctx)
+        consistency = check_consistency(fused)
         top = fused[:5]
 
-        answer = self._synthesize(query, top, ctx)
-        return QueryResponse(answer=answer, sources=top, temporal_context=ctx)
+        answer = self._synthesize(query, top, ctx, consistency.as_warnings())
+        return QueryResponse(
+            answer=answer,
+            sources=top,
+            temporal_context=ctx,
+            consistency_warnings=consistency.as_warnings(),
+        )
 
     def close(self) -> None:
         for retriever in self._retrievers:
@@ -171,7 +178,11 @@ class TemporalGraphRAG:
         return recency_boost * window_factor
 
     def _synthesize(
-        self, query: str, results: List[FusedRetrievalResult], ctx: TemporalContext
+        self,
+        query: str,
+        results: List[FusedRetrievalResult],
+        ctx: TemporalContext,
+        warnings: Optional[List[str]] = None,
     ) -> str:
         if not results:
             return "No relevant temporal facts found."
@@ -182,6 +193,10 @@ class TemporalGraphRAG:
         ]
         for res in results[:3]:
             lines.append(
-                f"- {res.content} (sources={','.join(res.sources)}, valid={res.valid_from}..{res.valid_to})"
+                f"- {res.content} (source={','.join(res.sources)}, valid={res.valid_from}..{res.valid_to})"
             )
+        if warnings:
+            lines.append("\nConsistency warnings:")
+            for w in warnings:
+                lines.append(f"  ! {w}")
         return "\n".join(lines)
