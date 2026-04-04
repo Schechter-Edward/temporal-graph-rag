@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import List, Optional
 
@@ -40,3 +40,4 @@ class QueryResponse:
     answer: str
     sources: List[FusedRetrievalResult]
     temporal_context: TemporalContext
+    consistency_warnings: List[str] = field(default_factory=list)
