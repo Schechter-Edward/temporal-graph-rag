@@ -24,7 +24,7 @@ classifiers = [
 ]
 
 dependencies = [
-  "fastapi>=0.109",
+  "fastapi>=0.135.3",
   "pydantic>=2.6",
   "uvicorn>=0.27",
   "neo4j>=5.18",
